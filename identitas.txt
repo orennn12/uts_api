@@ -1,0 +1,2 @@
+nim=C030324107
+nama=Rizky Satrio Wicaksono
