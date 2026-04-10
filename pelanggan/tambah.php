@@ -23,106 +23,109 @@ if (isset($_POST['simpan'])) {
 
 <!-- [ Main Content ] start -->
 <div class="pcoded-main-container">
-	<div class="pcoded-wrapper">
-		<div class="pcoded-content">
-			<div class="pcoded-inner-content">
-				<div class="main-body">
-					<div class="page-wrapper">
-						<!-- [ breadcrumb ] start -->
-						<div class="page-header">
-							<div class="page-block">
-								<div class="row align-items-center">
-									<div class="col-md-12">
-										<div class="page-header-title">
-											<h5>Home</h5>
-										</div>
-										<ul class="breadcrumb">
-											<li class="breadcrumb-item"><a href="index.php"><i
-														class="feather icon-home"></i></a></li>
-											<li class="breadcrumb-item"><a href="?page=pelanggan">Modul Pelanggan</a></li>
-										</ul>
-									</div>
-								</div>
-							</div>
-						</div>
-						<!-- [ breadcrumb ] end -->
-						<!-- [ Main Content ] start -->
-						<div class="row">
-                            <!-- [ basic-form ] start -->
+    <div class="pcoded-wrapper">
+        <div class="pcoded-content">
+            <div class="pcoded-inner-content">
+                <div class="main-body">
+                    <div class="page-wrapper">
+
+                        <div class="row">
                             <div class="col-md-12">
-                                
                                 <div class="card">
                                     <div class="card-header">
-                                        <h5>Form Pelanggan</h5>
+                                        <h5>Tambah Data Pelanggan (via API)</h5>
                                     </div>
                                     <div class="card-body">
-                                        <div class="row">
-                                            <div class="col-md-12">
-                                                <form action="?page=pelanggan/tambah" method="POST" onsubmit="return validateForm()">
-                                                    <div class="mb-3">
-                                                        <label class="form-label" for="nama">Nama</label>
-                                                        <input type="text" class="form-control" id="nama" name="nama" placeholder="Enter nama" required>
-                                                    </div>
-                                                    <div class="mb-3">
-                                                        <label class="form-label" for="alamat">Alamat</label>
-                                                        <textarea class="form-control" id="alamat" name="alamat" placeholder="Enter alamat" required></textarea>
-                                                    </div>
-                                                    <div class="mb-3">
-                                                        <label class="form-label" for="email">Email</label>
-                                                        <input type="email" class="form-control" id="email" name="email" placeholder="Enter email" required>
-                                                    </div>
-                                                    <div class="mb-3">
-                                                        <label class="form-label" for="telepon">Telepon</label>
-                                                        <input type="text" class="form-control" id="telepon" name="telepon" placeholder="Enter telepon" required>
-                                                    </div>
-                                                    <button type="submit" name="simpan" class="btn btn-primary mb-4">Submit</button>
-                                                </form>
+                                        
+                                        <div id="pesan-status" style="display: none;" class="alert"></div>
 
-                                                <script>
-                                                function validateForm() {
-                                                    const nama = document.getElementById('nama').value.trim();
-                                                    const alamat = document.getElementById('alamat').value.trim();
-                                                    const email = document.getElementById('email').value.trim();
-                                                    const telepon = document.getElementById('telepon').value.trim();
-
-                                                    if (!nama || !alamat || !email || !telepon) {
-                                                        alert('Semua field harus diisi');
-                                                        return false;
-                                                    }
-
-                                                    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-                                                        alert('Email tidak valid');
-                                                        return false;
-                                                    }
-
-                                                    if (!/^\d+$/.test(telepon)) {
-                                                        alert('Telepon hanya boleh angka');
-                                                        return false;
-                                                    }
-
-                                                    return true;
-                                                }
-                                                </script>
+                                        <form id="form-tambah-pelanggan">
+                                            
+                                            <div class="form-group mb-3">
+                                                <label>Nama</label>
+                                                <input type="text" class="form-control" id="nama" required>
                                             </div>
-                                           
-                                        </div>
+                                            
+                                            <div class="form-group mb-3">
+                                                <label>Email</label>
+                                                <input type="email" class="form-control" id="email" required>
+                                            </div>
+                                            
+                                            <div class="form-group mb-3">
+                                                <label>Telepon</label>
+                                                <input type="text" class="form-control" id="telepon" required>
+                                            </div>
+
+                                            <div class="form-group mb-4">
+                                                <label>Alamat</label>
+                                                <textarea class="form-control" id="alamat" rows="3" required></textarea>
+                                            </div>
+
+                                            <button type="submit" class="btn btn-primary" id="btn-submit">Simpan Data</button>
+                                            <a href="?page=pelanggan" class="btn btn-secondary">Batal</a>
+                                        </form>
+
                                     </div>
                                 </div>
-
                             </div>
-                            <!-- [ basic-form] end -->
-                      
-                            
-                            <!-- [ Background-Utilities ] start -->
-
-                            <!-- [ Background-Utilities ] end -->
                         </div>
 
-						<!-- [ Main Content ] end -->
-					</div>
-				</div>
-			</div>
-		</div>
-	</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
-<!-- [ Main Content ] end -->
+
+<script>
+    const formTambah = document.getElementById('form-tambah-pelanggan');
+    const pesanStatus = document.getElementById('pesan-status');
+    const btnSubmit = document.getElementById('btn-submit');
+
+    formTambah.addEventListener('submit', async function(e) {
+        e.preventDefault();
+
+        btnSubmit.disabled = true;
+        btnSubmit.innerText = 'Menyimpan...';
+
+        // Hanya mengambil 4 data utama
+        const dataBaru = {
+            nama: document.getElementById('nama').value,
+            email: document.getElementById('email').value,
+            telepon: document.getElementById('telepon').value,
+            alamat: document.getElementById('alamat').value
+        };
+
+        try {
+            const response = await fetch('http://localhost/rest-api/pelanggan.php', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(dataBaru) 
+            });
+
+            const result = await response.json();
+
+            if (result[0] && result[0].status === 'berhasil') {
+                alert('Pelanggan berhasil ditambahkan!');
+                window.location.href = '?page=pelanggan'; 
+            } else {
+                pesanStatus.style.display = 'block';
+                pesanStatus.className = 'alert alert-danger';
+                // Menampilkan pesan error asli dari MySQL jika ada
+                pesanStatus.innerText = 'Gagal menyimpan data: ' + (result[0].pesan || 'Kesalahan tidak diketahui');
+                btnSubmit.disabled = false;
+                btnSubmit.innerText = 'Simpan Data';
+            }
+
+        } catch (error) {
+            console.error('Error:', error);
+            pesanStatus.style.display = 'block';
+            pesanStatus.className = 'alert alert-danger';
+            pesanStatus.innerText = 'Terjadi kesalahan saat menghubungi API.';
+            btnSubmit.disabled = false;
+            btnSubmit.innerText = 'Simpan Data';
+        }
+    });
+</script>

@@ -50,34 +50,36 @@ if (isset($_POST['Perbaharui'])) {
                             <div class="col-md-12">
                                 <div class="card">
                                     <div class="card-header">
-                                        <h5>Edit Data Pelanggan</h5>
+                                        <h5>Edit Data Pelanggan (via API)</h5>
                                     </div>
                                     <div class="card-body">
                                         
-                                        <form method="POST" action="?page=pelanggan/edit&id_pelanggan=<?= $pelanggan->id_pelanggan ?>">
-                                            <input type="hidden" name="id_pelanggan" value="<?= $pelanggan->id_pelanggan ?>">
+                                        <div id="pesan-status" class="alert alert-info" style="display: none;"></div>
+
+                                        <form id="form-edit-pelanggan" style="display: none;">
+                                            <input type="hidden" id="id_pelanggan">
 
                                             <div class="form-group mb-3">
                                                 <label>Nama</label>
-                                                <input type="text" class="form-control" name="nama" value="<?= $pelanggan->nama ?>" required>
+                                                <input type="text" class="form-control" id="nama" required>
                                             </div>
                                             
                                             <div class="form-group mb-3">
                                                 <label>Email</label>
-                                                <input type="email" class="form-control" name="email" value="<?= $pelanggan->email ?>" required>
+                                                <input type="email" class="form-control" id="email" required>
                                             </div>
                                             
                                             <div class="form-group mb-3">
                                                 <label>Telepon</label>
-                                                <input type="text" class="form-control" name="telepon" value="<?= $pelanggan->telepon ?>" required>
+                                                <input type="text" class="form-control" id="telepon" required>
                                             </div>
 
                                             <div class="form-group mb-4">
                                                 <label>Alamat</label>
-                                                <textarea class="form-control" name="alamat" rows="3" required><?= $pelanggan->alamat ?></textarea>
+                                                <textarea class="form-control" id="alamat" rows="3" required></textarea>
                                             </div>
 
-                                            <button type="submit" name="Perbaharui" class="btn btn-primary">Update Data</button>
+                                            <button type="submit" class="btn btn-primary" id="btn-submit">Update Data</button>
                                             <a href="?page=pelanggan" class="btn btn-secondary">Batal</a>
                                         </form>
 
@@ -92,3 +94,107 @@ if (isset($_POST['Perbaharui'])) {
         </div>
     </div>
 </div>
+
+<script>
+    // 1. Ambil ID Pelanggan dari URL
+    const urlParams = new URLSearchParams(window.location.search);
+    const idPelanggan = urlParams.get('id_pelanggan');
+
+    const pesanStatus = document.getElementById('pesan-status');
+    const formEdit = document.getElementById('form-edit-pelanggan');
+
+    // Fungsi untuk memuat data pelanggan ke dalam form
+    async function loadDataForEdit() {
+        if (!idPelanggan) {
+            tampilkanPesan('ID Pelanggan tidak ditemukan di URL.', 'danger');
+            return;
+        }
+
+        tampilkanPesan('Memuat data dari server...', 'info');
+
+        try {
+            // Panggil API (Metode GET default)
+            const response = await fetch('http://localhost/rest-api/pelanggan.php');
+            const data = await response.json();
+
+            // Cari pelanggan yang ID-nya cocok dengan di URL
+            const pelanggan = data.find(p => p.id_pelanggan === idPelanggan || p.id === idPelanggan);
+
+            if (pelanggan) {
+                // Isi form dengan data yang ditemukan
+                document.getElementById('id_pelanggan').value = pelanggan.id_pelanggan;
+                document.getElementById('nama').value = pelanggan.nama;
+                document.getElementById('email').value = pelanggan.email;
+                document.getElementById('telepon').value = pelanggan.telepon;
+                document.getElementById('alamat').value = pelanggan.alamat;
+
+                // Sembunyikan pesan, tampilkan form
+                pesanStatus.style.display = 'none';
+                formEdit.style.display = 'block';
+            } else {
+                tampilkanPesan('Data pelanggan tidak ditemukan.', 'danger');
+            }
+
+        } catch (error) {
+            console.error('Error:', error);
+            tampilkanPesan('Gagal terhubung ke API.', 'danger');
+        }
+    }
+
+    // 2. Fungsi untuk mengirim data update (PUT)
+    formEdit.addEventListener('submit', async function(e) {
+        e.preventDefault(); // Mencegah halaman reload saat form disubmit
+
+        const btnSubmit = document.getElementById('btn-submit');
+        btnSubmit.disabled = true;
+        btnSubmit.innerText = 'Menyimpan...';
+
+        // Kumpulkan data dari form
+        const dataUpdate = {
+            id_pelanggan: document.getElementById('id_pelanggan').value,
+            nama: document.getElementById('nama').value,
+            email: document.getElementById('email').value,
+            telepon: document.getElementById('telepon').value,
+            alamat: document.getElementById('alamat').value
+        };
+
+        try {
+            // Kirim ke API menggunakan metode PUT
+            const response = await fetch('http://localhost/rest-api/pelanggan.php', {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(dataUpdate)
+            });
+
+            const result = await response.json();
+
+            // Sesuai dengan format response API yang Anda buat: [{status: 'berhasil'}]
+            if (result[0] && result[0].status === 'berhasil') {
+                alert('Data pelanggan berhasil diupdate!');
+                window.location.href = '?page=pelanggan'; // Kembali ke halaman tabel
+            } else {
+                alert('Gagal mengupdate data di database.');
+                btnSubmit.disabled = false;
+                btnSubmit.innerText = 'Update Data';
+            }
+
+        } catch (error) {
+            console.error('Error:', error);
+            alert('Terjadi kesalahan saat menghubungi API.');
+            btnSubmit.disabled = false;
+            btnSubmit.innerText = 'Update Data';
+        }
+    });
+
+    // Fungsi utilitas untuk menampilkan pesan UI
+    function tampilkanPesan(teks, tipe) {
+        pesanStatus.style.display = 'block';
+        pesanStatus.className = `alert alert-${tipe}`;
+        pesanStatus.innerText = teks;
+    }
+
+    // Jalankan load data saat halaman siap
+    document.addEventListener("DOMContentLoaded", loadDataForEdit);
+</script>
